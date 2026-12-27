@@ -2,18 +2,24 @@ import { useAtomValue } from "@effect/atom-react";
 import { refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
+import {
+  openFirstPullRequestListLines,
+  resolveThreadCurrentPullRequestLink,
+} from "@t3tools/client-runtime/thread-pull-requests";
 import { percentOf } from "@t3tools/client-runtime/host-storage";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import {
   limitsNotice,
   remainingPercent,
   usageLimitDisplayPercent,
 } from "@t3tools/shared/usageLimits";
 import { Link } from "@tanstack/react-router";
-import { useGT } from "gt-react";
-import { CpuIcon, FileDiffIcon, MemoryStickIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { T, useGT, useMessages, Var } from "gt-react";
+import { ChevronUpIcon, CpuIcon, FileDiffIcon, MemoryStickIcon } from "lucide-react";
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { selectThreadBranchBaseRef, useDiffPanelStore } from "../../diffPanelStore";
 import { useChangesTotals } from "../../hooks/useChangesTotals";
@@ -22,9 +28,10 @@ import { usePullRequestChecksRefresh } from "../../hooks/usePullRequestChecksRef
 import { useClientSettings } from "../../hooks/useSettings";
 import { type ThreadWorkspace, useThreadWorkspaceRevision } from "../../hooks/useWorkspaceRevision";
 import { formatBytes } from "../../lib/formatBytes";
+import { useOpenPrLink } from "../../lib/openPullRequestLink";
 import { cn } from "../../lib/utils";
 import { textDirection } from "../../textDirection";
-import { useServerConfigs } from "../../state/entities";
+import { useQuietThreadShell, useServerConfigs } from "../../state/entities";
 import { useEnvironmentLabel, useEnvironmentMachineKind } from "../../state/environments";
 import { pullRequestEnvironment } from "../../state/pullRequests";
 import { useEnvironmentQuery } from "../../state/query";
@@ -35,13 +42,18 @@ import { BranchToolbarBranchSelector } from "../BranchToolbarBranchSelector";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { PullRequestChecksPopover } from "../pullRequest/PullRequestChecksPopover";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
-import { pullRequestChecksState } from "../pullRequest/pullRequestPresentation";
+import {
+  pullRequestChecksState,
+  resolvePullRequestState,
+} from "../pullRequest/pullRequestPresentation";
 import { providerClients } from "../settings/providerDriverMeta";
-import { ChangeRequestStatusIcon } from "../ThreadStatusIndicators";
+import { ChangeRequestStatusIcon, useLinkedPullRequestStatus } from "../ThreadStatusIndicators";
+import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { barColor } from "../usage/UsageLimits";
 import { ComposerControl } from "./ComposerControl";
 import { useDiffTotalFormat } from "./DiffStatLabel";
+import { openPullRequestModal } from "./PullRequestModal";
 import { toneOf, useMachineLoad } from "./ThreadDetailsMachineLoad";
 import type { ThreadDetailsPrRow } from "./ThreadDetailsPrRow";
 import { ThreadDetailsThreadPrRows } from "./ThreadDetailsPrRows";
@@ -106,6 +118,7 @@ export function ThreadStatusBar({
                   threadRef={threadRef}
                   CurrentRow={StatusBarPullRequest}
                 />
+                <StatusBarMorePullRequests threadRef={threadRef} />
               </>
             )}
           />
@@ -239,6 +252,62 @@ function StatusBarPullRequest(row: ComponentProps<typeof ThreadDetailsPrRow>) {
         />
       ) : null}
     </>
+  );
+}
+
+/** The thread's other pull requests, drawn from what the client already has, so it opens complete. */
+function StatusBarMorePullRequests({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+  const thread = useQuietThreadShell(threadRef);
+  const openPrLink = useOpenPrLink(threadRef, openPullRequestModal);
+  const links = thread?.pullRequests ?? [];
+  const current = resolveThreadCurrentPullRequestLink(links);
+  const rest = openFirstPullRequestListLines(links).filter(({ link }) => link !== current);
+  if (!thread || rest.length === 0) return null;
+  return (
+    // Modal menus lock the page's scroll, which can move the chat.
+    <Menu modal={false}>
+      <MenuTrigger render={<ComposerControl size="xs" />}>
+        <T>
+          +<Var>{rest.length}</Var> more
+        </T>
+        <ChevronUpIcon aria-hidden className="size-3" />
+      </MenuTrigger>
+      <MenuPopup side="top" align="start" className="max-h-76.5 w-96">
+        {rest.map(({ link }) => (
+          <StatusBarPullRequestItem
+            key={link.url}
+            thread={thread}
+            link={link}
+            onOpen={(event) => openPrLink(event, link.url)}
+          />
+        ))}
+      </MenuPopup>
+    </Menu>
+  );
+}
+
+function StatusBarPullRequestItem({
+  thread,
+  link,
+  onOpen,
+}: {
+  readonly thread: EnvironmentThreadShell;
+  readonly link: ThreadPullRequestLink;
+  readonly onOpen: (event: MouseEvent<HTMLElement>) => void;
+}) {
+  const m = useMessages();
+  const pr = useLinkedPullRequestStatus(thread.environmentId, thread.projectId, link)?.pr ?? null;
+  const state = pr && resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft ?? false }, m);
+  const Icon = state?.Icon ?? PullRequestGlyph.pullRequest;
+  const title = pr?.title ?? link.repository;
+  return (
+    <MenuItem onClick={onOpen} aria-description={state?.label}>
+      <Icon aria-hidden className={cn("size-3.5", state?.toneClassName)} />
+      <MenuItemLabel className="flex-1" dir={textDirection(title)}>
+        {title}
+      </MenuItemLabel>
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">#{link.number}</span>
+    </MenuItem>
   );
 }
 
