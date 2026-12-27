@@ -88,7 +88,6 @@ import { getLocalStorageItem, setLocalStorageItem, useLocalStorage } from "~/hoo
 import { useDiffThemeName } from "~/lib/diffRendering";
 import { observeResize } from "~/lib/observeResize";
 import { useOwnerWindow } from "~/lib/ownerWindow";
-import { FILE_PREVIEW_DIALOG_ID } from "~/lib/previewFocus";
 import { PREFERRED_HIGHLIGHTER } from "~/lib/syntaxHighlighting";
 import { cn } from "~/lib/utils";
 import { requestWorkspaceFocus } from "~/lib/workspaceFocus";
@@ -115,6 +114,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { useAtomQueryRunner } from "~/state/use-atom-query-runner";
 
 import type { AttachPreviewFile } from "../media/mediaContent";
+import { SurfaceModalToggle } from "../SurfaceModalHost";
 import { AttachmentFilePreview } from "./AttachmentFilePreview";
 import { AudioPreview, browserCanPlayAudio } from "./AudioPreview";
 import { BrowserDocumentFrame, isPdfPreviewFile } from "./BrowserDocumentFrame";
@@ -1251,7 +1251,7 @@ function EditableFileSurface({
     // Base UI pulls focus back into a dialog whose focused element is removed, after the message
     // box took it. Blur before the first state update, which queues the removal.
     const focused = view.document.activeElement;
-    if (focused instanceof HTMLElement && focused.closest(`#${FILE_PREVIEW_DIALOG_ID}`)) {
+    if (focused instanceof HTMLElement && focused.closest("[data-slot=dialog-popup]")) {
       focused.blur();
     }
     setSelectedRange(null);
@@ -2163,6 +2163,7 @@ function FilePreviewPanelContent({
               <FolderTree className="size-3.5" />
             </FileSurfaceAction>
           ) : null}
+          <SurfaceModalToggle size="icon-xs" />
         </div>
       ) : null}
       {relativePath && !attachment && !isHostFile && !canWriteFiles && !fileAccess.isPending ? (
@@ -2504,6 +2505,7 @@ function FilePreviewPanelContent({
                 }}
                 onSelectedFilesChange={setSelectedFiles}
                 answersPanelFind={!previewPath}
+                toolbarAction={showsHeader ? null : <SurfaceModalToggle size="icon-xs" />}
                 workspaceMutationId={workspaceMutationId}
                 {...(previewPath
                   ? {

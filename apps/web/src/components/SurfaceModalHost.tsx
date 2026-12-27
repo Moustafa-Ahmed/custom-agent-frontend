@@ -1,9 +1,10 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useGT } from "gt-react";
-import { Maximize2Icon, PanelRightIcon } from "lucide-react";
+import { PanelRightIcon, PictureInPicture2Icon } from "lucide-react";
 import { createContext, type CSSProperties, type ReactNode, use, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
 import { Button } from "./ui/button";
@@ -115,9 +116,15 @@ export function SurfaceModal({
         if (eventDetails.reason === "escape-key") {
           const { event } = eventDetails;
           const target = event.target;
+          const [source = null] = event.composedPath();
+          // The code text marks every Esc as used, even with nothing to close.
+          const inCode =
+            isElementOfAnyWindow(source) &&
+            source.closest("[data-content]") !== null &&
+            source.closest("[data-search-panel]") === null;
           // A menu or dialog above the modal, an editor's own layer, or an IME takes this Esc.
           if (
-            event.defaultPrevented ||
+            (event.defaultPrevented && !inCode) ||
             event.repeat ||
             event.isComposing ||
             event.keyCode === 229 ||
@@ -172,6 +179,8 @@ export function SurfaceModal({
             aria-label={label}
             aria-modal="true"
             data-slot="dialog-popup"
+            // Find and the other panel shortcuts act on the view, not on the chat behind it.
+            data-preview-panel-mode="modal"
             className={cn(
               "relative flex size-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border bg-background text-foreground shadow-2xl/40 outline-none [-webkit-app-region:no-drag]",
               !revealed && "opacity-0",
@@ -208,7 +217,11 @@ export function SurfaceModalToggle({ size }: { size: "icon-xs" | "icon-sm" }) {
       }
       label={open && !openInSidePanel ? gt`Return to side panel (Esc)` : label}
     >
-      {open ? <PanelRightIcon className="size-3.5" /> : <Maximize2Icon className="size-3.5" />}
+      {open ? (
+        <PanelRightIcon className="size-3.5" />
+      ) : (
+        <PictureInPicture2Icon className="size-3.5" />
+      )}
     </SharedTooltipTrigger>
   );
 }

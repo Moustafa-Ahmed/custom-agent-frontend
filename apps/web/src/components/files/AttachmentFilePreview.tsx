@@ -51,6 +51,7 @@ import { useFileContextMenu } from "~/fileContextMenu";
 import { cn } from "~/lib/utils";
 
 import type { AttachPreviewFile } from "../media/mediaContent";
+import { SurfaceModalToggle } from "../SurfaceModalHost";
 import { localFileUrl } from "./archiveImageUrl";
 import { BinaryFilePreview } from "./BinaryFilePreview";
 import { previewFailureText } from "./previewFailureMessages";
@@ -725,6 +726,7 @@ export function AttachmentFilePreview(props: {
         <div className={cn(FILE_SURFACE_SUBHEADER_CLASS)} data-surface-subheader>
           {breadcrumb}
           {actions}
+          <SurfaceModalToggle size="icon-xs" />
         </div>
       )}
       {visibleContent?.truncated ? (

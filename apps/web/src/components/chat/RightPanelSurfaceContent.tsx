@@ -122,6 +122,7 @@ const isAttachmentSurface = (surface: FilePanelSurface): boolean =>
  * every tab switch would start over each time the reader came back to it.
  */
 export function RightPanelSurfaceContent(props: RightPanelSurfaceContentProps) {
+  const gt = useGT();
   const { surface, files } = props;
   const scope = scopedThreadKey(props.threadRef);
   const [kept, setKept] = useState<{ scope: string; ids: ReadonlyArray<string> }>({
@@ -185,18 +186,22 @@ export function RightPanelSurfaceContent(props: RightPanelSurfaceContentProps) {
                   "pointer-events-none invisible absolute inset-0 flex flex-col overflow-hidden"
             }
           >
-            <Suspense fallback={null}>
-              <FilePanel
-                {...props}
-                surface={panel}
-                shown={shown}
-                keptDocumentPaths={
-                  attachment
-                    ? undefined
-                    : keptWorkspace.map((candidate) => candidate.relativePath).toSorted()
-                }
-              />
-            </Suspense>
+            <SurfaceModalHost label={gt`Files`} visible={props.visible && shown}>
+              <div className="flex h-full min-h-0 flex-col">
+                <Suspense fallback={null}>
+                  <FilePanel
+                    {...props}
+                    surface={panel}
+                    shown={shown}
+                    keptDocumentPaths={
+                      attachment
+                        ? undefined
+                        : keptWorkspace.map((candidate) => candidate.relativePath).toSorted()
+                    }
+                  />
+                </Suspense>
+              </div>
+            </SurfaceModalHost>
           </div>
         );
       })}
