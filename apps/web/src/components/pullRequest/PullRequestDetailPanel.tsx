@@ -39,6 +39,7 @@ import {
   FileDiffIcon,
   GitCommitHorizontalIcon,
   MessageSquareIcon,
+  Maximize2Icon,
   PanelRightIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -128,6 +129,7 @@ import {
 } from "./PullRequestDetailActions";
 import { PullRequestBaseBranch } from "./PullRequestBaseBranch";
 import { PullRequestDetailCrumbs } from "./PullRequestDetailCrumbs";
+import type { PullRequestModalControls } from "./PullRequestModalHost";
 import { PullRequestTitleEditor } from "./PullRequestTitleEditor";
 import { PullRequestActivityUnavailableState } from "./PullRequestActivityUnavailableState";
 import { SourceControlAppAccessNotice } from "../SourceControlAppAccessNotice";
@@ -422,6 +424,7 @@ export function PullRequestDetailPanel({
   tabOnPage = false,
   onActed,
   onClose,
+  modal,
   context = "page",
   composerDraftTarget,
   onBack,
@@ -451,6 +454,8 @@ export function PullRequestDetailPanel({
     reply?: PullRequestSummary,
   ) => void;
   onClose?: () => void;
+  /** Set where the view can move between its side tab and a large modal. */
+  modal?: PullRequestModalControls | undefined;
   context?: "page" | "thread";
   composerDraftTarget?: ScopedThreadRef | DraftId;
   onBack?: (() => void) | undefined;
@@ -1152,6 +1157,8 @@ export function PullRequestDetailPanel({
     if (!detail || handoff !== null) return;
     if (attachTarget !== null) {
       writeHandoffToComposer(attachTarget, task);
+      // The modal covers the composer that now holds the text.
+      modal?.setOpen(false);
       toastManager.add({
         type: "success",
         title: resolve(msg("Added to the composer")),
@@ -1235,6 +1242,8 @@ export function PullRequestDetailPanel({
     if (attachTarget !== null && task !== null) {
       releaseClaim();
       writeHandoffToComposer(attachTarget, task);
+      // The modal covers the composer that now holds the text.
+      modal?.setOpen(false);
       toastManager.add({
         type: "success",
         title: resolve(msg("Added to the composer")),
@@ -1501,6 +1510,7 @@ export function PullRequestDetailPanel({
     // The active editor may be answering a provider question rather than editing this draft.
     if (!hasReference) store.addReviewComment(attachTarget, reference, { insertAtCaret: false });
     store.addReviewComment(attachTarget, comment, { insertAtCaret: false });
+    modal?.setOpen(false);
     toastManager.add({ type: "success", title: resolve(msg("Added to the composer")) });
   };
 
@@ -1958,6 +1968,21 @@ export function PullRequestDetailPanel({
                 copyReference={copyReference}
               />
             </>
+          ) : null}
+          {modal ? (
+            <SharedTooltipTrigger
+              render={
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={modal.open ? gt`Return to side panel` : gt`Open in a modal`}
+                  onClick={() => modal.setOpen(!modal.open)}
+                >
+                  {modal.open ? <PanelRightIcon /> : <Maximize2Icon />}
+                </Button>
+              }
+              label={modal.open ? gt`Return to side panel (Esc)` : gt`Open in a modal`}
+            />
           ) : null}
           {onClose ? (
             <Button
