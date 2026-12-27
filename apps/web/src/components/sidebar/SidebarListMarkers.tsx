@@ -1,6 +1,7 @@
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { CheckIcon, CircleDashedIcon, ClockIcon, type LucideIcon } from "lucide-react";
 import { type ReactNode, useLayoutEffect } from "react";
 import { cn } from "~/lib/utils";
 import {
@@ -8,13 +9,21 @@ import {
   sidebarMarkerId,
   type SidebarListMarker,
 } from "../Sidebar.logic";
+import type { SidebarShelf } from "../Sidebar.dock";
 import { SIDEBAR_SORTABLE_DRAG_DISABLED } from "./SidebarThreadRow";
+
+const SHELF_ICONS = {
+  working: CircleDashedIcon,
+  snoozed: ClockIcon,
+  settled: CheckIcon,
+} satisfies Record<SidebarShelf, LucideIcon>;
 
 function SortableSidebarMarker(props: {
   marker: SidebarListMarker;
   className?: string;
   children?: ReactNode;
   revealOverflow?: boolean;
+  shelf?: SidebarShelf;
   "data-testid"?: string;
 }) {
   const { node, setNodeRef, transform, transition } = useSortable({
@@ -32,6 +41,7 @@ function SortableSidebarMarker(props: {
     <li
       ref={setNodeRef}
       data-thread-selection-safe
+      data-sidebar-shelf={props.shelf}
       data-testid={props["data-testid"]}
       className={cn("list-none", props.className)}
       style={{
@@ -120,15 +130,17 @@ export function SidebarSectionHeader(props: {
   isDropTarget?: boolean;
   toggle: { expanded: boolean; onToggle: () => void };
 }) {
-  const shelf =
+  const shelf: SidebarShelf =
     props.marker === "working-header"
       ? "working"
       : props.marker === "snoozed-header"
         ? "snoozed"
         : "settled";
+  const ShelfIcon = SHELF_ICONS[shelf];
   return (
     <SortableSidebarMarker
       marker={props.marker}
+      shelf={shelf}
       data-testid={`sidebar-${props.marker}`}
       className={cn("relative mx-0.5 h-8", props.className)}
     >
@@ -136,10 +148,19 @@ export function SidebarSectionHeader(props: {
         data-sidebar-row={props.count > 0 ? `shelf:${shelf}` : undefined}
         onClick={props.count > 0 ? props.toggle.onToggle : undefined}
         expanded={props.count > 0 ? props.toggle.expanded : undefined}
-        tone={props.isDropTarget ? "accent" : props.dragging ? "emphasized" : "muted"}
+        tone={
+          props.isDropTarget
+            ? "accent"
+            : shelf === "working"
+              ? "info"
+              : props.dragging
+                ? "emphasized"
+                : "muted"
+        }
         data-testid={props.count > 0 ? `sidebar-${shelf}-shelf-toggle` : undefined}
         accessory={<span className="font-normal tabular-nums">{props.count}</span>}
       >
+        <ShelfIcon aria-hidden className="me-1.5 inline size-3.5 align-text-bottom" />
         {props.label}
       </CollapsibleSectionHeader>
     </SortableSidebarMarker>

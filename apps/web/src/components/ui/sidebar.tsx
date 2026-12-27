@@ -828,9 +828,12 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
 function SidebarContent({
   className,
   fixedHeader,
+  fadeBottom = true,
   ...props
 }: React.ComponentProps<"div"> & {
   fixedHeader?: React.ReactNode;
+  /** Off when the content keeps rows at the bottom edge, which the fade would wash out. */
+  fadeBottom?: boolean;
 }) {
   return (
     <>
@@ -842,7 +845,10 @@ function SidebarContent({
         // Rows provide keyboard access; exclude the viewport from tab order to flatten VoiceOver's WebKit
         // interaction boundary.
         viewportTabIndex={-1}
-        className="h-auto min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:[--fade-size:0.75rem]"
+        className={cn(
+          "h-auto min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:[--fade-size:0.75rem]",
+          !fadeBottom && "[&>[data-slot=scroll-area-viewport]]:mask-b-from-100%",
+        )}
       >
         {/* overflow-x-clip: touch hit areas (Button's 44px ::after) at the right edge must not give the list a sideways scroll. */}
         <div

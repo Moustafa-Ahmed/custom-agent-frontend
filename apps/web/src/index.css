@@ -710,6 +710,54 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     var(--app-scrollbar-width) 100%;
 }
 
+/* The sidebar's Working, Snoozed and Settled shelves, on the list that holds them. Rows are siblings of
+   their header, so each header's rule also covers what follows, and the later shelves override it.
+   Clones that fade out (inert) land last but come from any section. The offset shadows carry the
+   surface across the sidebar's side padding and the 1px gap below each row. */
+@utility sidebar-shelves {
+  & > [data-sidebar-shelf],
+  & > [data-sidebar-shelf] ~ :not([inert]) {
+    --sidebar-shelf: color-mix(in srgb, var(--sidebar-foreground) 5%, var(--sidebar));
+    --contrast-sidebar-row-hover: color-mix(
+      in srgb,
+      var(--sidebar-foreground) 9%,
+      var(--sidebar-shelf)
+    );
+    background-color: var(--sidebar-shelf);
+    box-shadow:
+      0 1px 0 0 var(--sidebar-shelf),
+      var(--sidebar-content-inset) 0 0 0 var(--sidebar-shelf),
+      var(--sidebar-content-inset) 1px 0 0 var(--sidebar-shelf),
+      calc(-1 * var(--sidebar-content-inset)) 0 0 0 var(--sidebar-shelf),
+      calc(-1 * var(--sidebar-content-inset)) 1px 0 0 var(--sidebar-shelf);
+  }
+
+  & > [data-sidebar-shelf="working"],
+  & > [data-sidebar-shelf="working"] ~ :not([inert]) {
+    --sidebar-shelf: color-mix(in srgb, var(--info-foreground) 13%, var(--sidebar));
+  }
+
+  & > [data-sidebar-shelf="snoozed"]:not([inert]),
+  & > [data-sidebar-shelf="snoozed"] ~ :not([inert]),
+  & > [data-sidebar-shelf="settled"]:not([inert]),
+  & > [data-sidebar-shelf="settled"] ~ :not([inert]) {
+    --sidebar-shelf: color-mix(in srgb, var(--sidebar-foreground) 5%, var(--sidebar));
+  }
+
+  & > [data-sidebar-shelf] {
+    margin-inline: 0;
+  }
+
+  /* Snoozed and Settled share a surface, so a line parts them. Working stands apart by color. */
+  & > [data-sidebar-shelf="snoozed"] ~ [data-sidebar-shelf="settled"]::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--sidebar-content-inset)) auto;
+    height: 1px;
+    background: color-mix(in srgb, var(--sidebar-foreground) 18%, var(--sidebar));
+  }
+}
+
 /* Stage-channel art needs a mask and pseudo-element gradient, so keep the
    behavior composable without tying it to the global components layer. */
 @utility sidebar-stage-backdrop {

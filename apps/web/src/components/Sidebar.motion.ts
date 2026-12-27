@@ -83,6 +83,7 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
           (attribute.name === "id" && element.namespaceURI !== "http://www.w3.org/2000/svg") ||
           attribute.name === "data-thread-item" ||
           attribute.name === "data-thread-selection-safe" ||
+          attribute.name === "data-docked" ||
           attribute.name === "data-testid"
         ) {
           element.removeAttribute(attribute.name);
@@ -173,7 +174,13 @@ export function createSidebarListMotion(parent: HTMLUListElement) {
       trimReleasePadding();
       const next = new Map(
         Array.from(parent.children)
-          .filter((node): node is HTMLElement => node instanceof HTMLElement && !exiting.has(node))
+          .filter(
+            (node): node is HTMLElement =>
+              node instanceof HTMLElement &&
+              !exiting.has(node) &&
+              // A docked row's offsetTop follows the scroll position, which is not a move.
+              node.dataset.docked === undefined,
+          )
           .map((node) => [
             node,
             {

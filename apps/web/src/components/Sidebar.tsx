@@ -242,6 +242,7 @@ import {
   restrictCarriedRowsToScrollContent,
 } from "./Sidebar.drag";
 import { SidebarPointerSensor } from "./Sidebar.pointer";
+import { createSidebarDock, type SidebarShelf } from "./Sidebar.dock";
 import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "./Sidebar.snooze";
@@ -631,7 +632,8 @@ function useSidebarThreads(input: {
     workingShelfExpanded,
     snoozedShelfExpanded,
     settledShelfExpanded,
-    workingRouteThreadKey: routeRowThreadKey,
+    // Collapsing Working hides the open thread too, or a lone running thread would never collapse.
+    workingRouteThreadKey: null,
     parkedRouteThreadKey: shelfRouteThreadKey,
     settledLimit: settledVisibleCount,
     isListedSettled: olderSettledShelf.isListed,
@@ -1173,6 +1175,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const dragLabelOffsetRef = useRef(0);
   const dragCarriedRef = useRef<{ height: number; contentHeight: number } | null>(null);
   const listMotionRef = useRef<ReturnType<typeof createSidebarListMotion> | null>(null);
+  const dockRef = useRef<ReturnType<typeof createSidebarDock> | null>(null);
   const shiftGuardRef = useRef<ReturnType<typeof createSidebarShiftGuard> | null>(null);
   const [dragState, setDragState] = useState<{
     readonly activeKey: string;
@@ -2068,6 +2071,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   ];
   const attachListMotionRef = (node: HTMLUListElement) => {
     threadListRef.current = node;
+    // The motion and the shift guard read which rows are docked.
+    const dock = createSidebarDock(node);
+    dockRef.current = dock;
     const motion = createSidebarListMotion(node);
     listMotionRef.current = motion;
     motion.update(false);
@@ -2080,6 +2086,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       dragSensorRef.current?.cancel();
       motion.dispose();
       shiftGuard.dispose();
+      dock.dispose();
+      if (dockRef.current === dock) dockRef.current = null;
       if (listMotionRef.current === motion) listMotionRef.current = null;
       if (shiftGuardRef.current === shiftGuard) shiftGuardRef.current = null;
       if (threadListRef.current === node) threadListRef.current = null;
@@ -2570,7 +2578,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const activeRows = rowsOf(activeThreads, "active");
     items.push({ kind: "marker", marker: "active-placeholder" });
     items.push(...activeRows);
-    if (workingThreads.length > 0) {
+    if (workingShelfEnabled) {
       items.push({ kind: "marker", marker: "working-header" });
       items.push(...rowsOf(visibleWorkingThreads, "working"));
     }
@@ -2629,8 +2637,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     draftIds.join("\n"),
   ].join("\0");
   const listMotionAnimate = dragState === null && sidebarListItems.length + draftIds.length > 0;
-  // Cache on both fields so layout-key changes trigger the effect even when animate is unchanged.
-  const listMotionPass = { layoutKey: listMotionLayoutKey, animate: listMotionAnimate };
+  // Sorting measures one continuous column, so a drag that can sort puts the shelves back in flow.
+  const dockShelves =
+    dragState === null || projectFolders !== null || dragState.activeSection === "working";
+  // Cache on every field so layout-key changes trigger the effect even when animate is unchanged.
+  const listMotionPass = {
+    layoutKey: listMotionLayoutKey,
+    animate: listMotionAnimate,
+    dockShelves,
+  };
   const shelfLayoutKey = [
     workingShelfExpanded,
     snoozedShelfExpanded,
@@ -2640,12 +2655,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
   useLayoutEffect(() => {
+    dockRef.current?.update(listMotionPass.dockShelves);
     shiftGuardRef.current?.update();
     // Expanding a shelf or hiding the empty state shifts offsets even for stationary rows.
     const shelvesUnchanged = previousShelfLayoutKeyRef.current === shelfLayoutKey;
     previousShelfLayoutKeyRef.current = shelfLayoutKey;
     listMotionRef.current?.update(listMotionPass.animate && shelvesUnchanged);
   }, [listMotionPass, shelfLayoutKey]);
+  // The first press on a shelf whose rows are out of view brings them into view.
+  const toggleShelf = (shelf: SidebarShelf, expanded: boolean, toggle: () => void) => {
+    if (expanded && dockRef.current?.reveal(shelf)) return;
+    flushSync(toggle);
+    if (!expanded) dockRef.current?.reveal(shelf);
+  };
   const handleThreadDragOver = (event: DragOverEvent) => {
     const target = event.over
       ? resolveSidebarDropTarget(sidebarListItems, String(event.active.id), String(event.over.id))
@@ -3789,6 +3811,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       <SidebarChromeHeader isElectron={isElectron} />
       <SidebarContent
         ref={sidebarContentRef}
+        fadeBottom={!showThreadList}
         className={cn(
           "min-h-full",
           // dnd-kit scrolls by the labels that open above the lifted row; a short list must have that room.
@@ -4040,6 +4063,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   role="presentation"
                   className={cn(
                     "relative flex flex-col gap-px",
+                    // The group's padding below the docked shelves would lift them at the end of the list.
+                    "-mb-(--sidebar-content-inset)",
+                    "sidebar-shelves",
+                    "[&>[data-docked]]:sticky [&>[data-docked]]:z-10",
+                    "[&>:not([data-docked])_[data-sidebar-row]]:scroll-mb-(--sidebar-dock-height)",
                     sidebarListItems.length > 0 && "flex-1",
                     actionSweep !== null && "**:pointer-events-none",
                     // Projected rows (two boundary labels, two hints) extend the scroll range; a range that
@@ -4407,7 +4435,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               count={workingThreads.length}
                               toggle={{
                                 expanded: workingShelfExpanded,
-                                onToggle: toggleWorkingShelf,
+                                onToggle: () =>
+                                  toggleShelf("working", workingShelfExpanded, toggleWorkingShelf),
                               }}
                             />,
                           );
@@ -4417,12 +4446,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             <SidebarSectionHeader
                               key="snoozed-shelf-header"
                               marker="snoozed-header"
-                              className={cn(workingThreads.length === 0 && "mt-auto")}
+                              className={cn(!workingShelfEnabled && "mt-auto")}
                               label={gt({ context: "sidebar section" })`Snoozed`}
                               count={snoozedThreads.length}
                               toggle={{
                                 expanded: snoozedShelfExpanded,
-                                onToggle: toggleSnoozedShelf,
+                                onToggle: () =>
+                                  toggleShelf("snoozed", snoozedShelfExpanded, toggleSnoozedShelf),
                               }}
                             />,
                           );
@@ -4433,7 +4463,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               key="settled-shelf-header"
                               marker="settled-header"
                               className={cn(
-                                workingThreads.length + snoozedThreads.length === 0 && "mt-auto",
+                                !workingShelfEnabled && snoozedThreads.length === 0 && "mt-auto",
                               )}
                               label={gt({ context: "sidebar section" })`Settled`}
                               count={settledCount}
@@ -4441,7 +4471,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               isDropTarget={dragTargetSection === "settled"}
                               toggle={{
                                 expanded: settledShelfExpanded,
-                                onToggle: toggleSettledShelf,
+                                onToggle: () =>
+                                  toggleShelf("settled", settledShelfExpanded, toggleSettledShelf),
                               }}
                             />,
                           );
