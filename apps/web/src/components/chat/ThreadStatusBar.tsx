@@ -474,8 +474,10 @@ function StatusBarInfo({
           aria-label={label}
           className={cn(
             "flex h-6 items-center gap-1 rounded-(--control-radius) px-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-            tone === "error" && "text-error-foreground",
-            tone === "warning" && "text-warning-foreground",
+            // Only the icon takes the tone: a theme's warning color need not be readable as text here.
+            tone && "text-sidebar-foreground",
+            tone === "error" && "[&>svg]:text-error",
+            tone === "warning" && "[&>svg]:text-warning",
             className,
           )}
         />
