@@ -206,6 +206,8 @@ export function useReviewFilePatches({
   );
   return {
     fileStates,
+    /** A requested file has no lines to show yet, unlike one that only refreshes. */
+    isLoadingFiles: [...patches.values()].some((patch) => patch._tag === "Initial"),
     isPending:
       enabled &&
       [...livePatches.values()].some((patch) => patch._tag === "Initial" || patch.waiting),

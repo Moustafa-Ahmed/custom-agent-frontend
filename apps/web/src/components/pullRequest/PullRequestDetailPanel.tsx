@@ -39,7 +39,6 @@ import {
   FileDiffIcon,
   GitCommitHorizontalIcon,
   MessageSquareIcon,
-  Maximize2Icon,
   PanelRightIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -129,7 +128,7 @@ import {
 } from "./PullRequestDetailActions";
 import { PullRequestBaseBranch } from "./PullRequestBaseBranch";
 import { PullRequestDetailCrumbs } from "./PullRequestDetailCrumbs";
-import type { PullRequestModalControls } from "./PullRequestModalHost";
+import { SurfaceModalToggle, useSurfaceModal } from "../SurfaceModalHost";
 import { PullRequestTitleEditor } from "./PullRequestTitleEditor";
 import { PullRequestActivityUnavailableState } from "./PullRequestActivityUnavailableState";
 import { SourceControlAppAccessNotice } from "../SourceControlAppAccessNotice";
@@ -424,7 +423,6 @@ export function PullRequestDetailPanel({
   tabOnPage = false,
   onActed,
   onClose,
-  modal,
   context = "page",
   composerDraftTarget,
   onBack,
@@ -454,8 +452,6 @@ export function PullRequestDetailPanel({
     reply?: PullRequestSummary,
   ) => void;
   onClose?: () => void;
-  /** Set where the view can move between its side tab and a large modal. */
-  modal?: PullRequestModalControls | undefined;
   context?: "page" | "thread";
   composerDraftTarget?: ScopedThreadRef | DraftId;
   onBack?: (() => void) | undefined;
@@ -1118,6 +1114,7 @@ export function PullRequestDetailPanel({
     reviewComments?: ReadonlyArray<ReviewCommentContext>;
   };
 
+  const modal = useSurfaceModal();
   const attachTarget = composerDraftTarget ?? null;
   const canPrepareWorktree = prepareThread.isAllowed && canOperateThread;
   const canFixFindings = attachTarget !== null || canPrepareWorktree;
@@ -1969,21 +1966,7 @@ export function PullRequestDetailPanel({
               />
             </>
           ) : null}
-          {modal ? (
-            <SharedTooltipTrigger
-              render={
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={modal.open ? gt`Return to side panel` : gt`Open in a modal`}
-                  onClick={() => modal.setOpen(!modal.open)}
-                >
-                  {modal.open ? <PanelRightIcon /> : <Maximize2Icon />}
-                </Button>
-              }
-              label={modal.open ? gt`Return to side panel (Esc)` : gt`Open in a modal`}
-            />
-          ) : null}
+          <SurfaceModalToggle size="icon-xs" />
           {onClose ? (
             <Button
               size="icon-xs"

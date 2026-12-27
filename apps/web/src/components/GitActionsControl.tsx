@@ -141,6 +141,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { ChangeBreakdownGrid } from "./pullRequest/ChangeBreakdownGrid";
 import { useOpenLink } from "~/browser/useOpenLink";
+import { preloadDiffModal } from "./chat/DiffModal";
 
 /** The folder a Git actions control acts on: a thread's own folder or a tracked repository. */
 export interface GitActionsTarget {
@@ -1863,6 +1864,8 @@ function CheckoutGitActionsControl({
                 part="row"
                 disabled={!onOpenChanges}
                 onClick={onOpenChanges}
+                onPointerEnter={preloadDiffModal}
+                onFocus={preloadDiffModal}
               />
             }
           >

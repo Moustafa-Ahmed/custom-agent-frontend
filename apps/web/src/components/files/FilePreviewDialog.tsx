@@ -23,6 +23,7 @@ import {
 } from "../../rightPanelStore";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import {
+  closeOverlayWhenPanelOpens,
   closeThreadOverlay,
   makeThreadOverlayAtom,
   useThreadOverlay,
@@ -106,10 +107,18 @@ export function openFileLinkFromChat(
     panels.openFile(threadRef, relativePath, line);
     return;
   }
+  openFileInDialog(threadRef, relativePath, line);
+}
+
+export function openFileInDialog(
+  threadRef: ScopedThreadRef,
+  relativePath: string,
+  line?: number,
+): void {
   // A side chat's links open over the thread whose panel holds it.
   const hostRef = rightPanelHostRef(threadRef);
   // An earlier link may still be looking up its file; the newer click wins.
-  panels.markUserAction(hostRef);
+  useRightPanelStore.getState().markUserAction(hostRef);
   appAtomRegistry.set(filePreviewDialogAtom, {
     threadKey: scopedThreadKey(hostRef),
     value: { relativePath, line, revealRequestId: nextFileRevealRequestId() },
@@ -137,23 +146,7 @@ function settleDialogFileReveal(
   });
 }
 
-// Anything the dialog's content opens in the side panel (a folder, a diff, a browser tab) would
-// land behind the dialog, so the dialog gives way to it.
-useRightPanelStore.subscribe((state, previous) => {
-  const threadKey = appAtomRegistry.get(filePreviewDialogAtom)?.threadKey;
-  if (threadKey === undefined) return;
-  const changed = (
-    field: "byThreadKey" | "userActionRevisionByThreadKey" | "closeRevisionByThreadKey",
-  ) => state[field][threadKey] !== previous[field][threadKey];
-  if (
-    state.byThreadKey[threadKey]?.isOpen &&
-    changed("byThreadKey") &&
-    changed("userActionRevisionByThreadKey") &&
-    !changed("closeRevisionByThreadKey")
-  ) {
-    closeThreadOverlay(filePreviewDialogAtom);
-  }
-});
+closeOverlayWhenPanelOpens(filePreviewDialogAtom);
 
 export function FilePreviewDialogHost(props: {
   readonly threadRef: ScopedThreadRef;

@@ -29,11 +29,11 @@ import {
   PersistentThreadTerminalPanel,
   type PersistentThreadTerminalPanelProps,
 } from "../PersistentThreadTerminals";
+import { SurfaceModalHost } from "../SurfaceModalHost";
 import { IssueGlyph } from "../issue/issuePresentation";
 import { getConfiguredPreviewUrls } from "../preview/previewEmptyStateLogic";
 import { pullRequestPanelContext } from "../pullRequest/pullRequestDetail.logic";
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
-import { PullRequestModalHost } from "../pullRequest/PullRequestModalHost";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
 import { isOfficeDocumentSurface, keptDocumentSurfaceIds } from "./rightPanelKeptDocuments.logic";
 import {
@@ -168,7 +168,7 @@ export function RightPanelSurfaceContent(props: RightPanelSurfaceContentProps) {
     .toSorted((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
   return (
     <>
-      <SelectedSurface key="selected" {...props} />
+      <SelectedSurfaceWithModal key="selected" {...props} />
       {panels.map(({ panel, attachment, key }) => {
         const shown = panel.id === surface?.id;
         return (
@@ -249,6 +249,22 @@ function FilePanel(
   );
 }
 
+function SelectedSurfaceWithModal(props: RightPanelSurfaceContentProps) {
+  const gt = useGT();
+  const kind = props.surface?.kind;
+  const content = <SelectedSurface {...props} />;
+  if (kind !== "diff" && kind !== "pull-request") return content;
+  return (
+    <SurfaceModalHost
+      key={`${kind}:${scopedThreadKey(props.threadRef)}`}
+      label={kind === "diff" ? gt`Diff` : gt`Pull request`}
+      visible={props.visible}
+    >
+      {content}
+    </SurfaceModalHost>
+  );
+}
+
 function SelectedSurface(props: RightPanelSurfaceContentProps) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   const gt = useGT();
@@ -301,60 +317,55 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
         );
       }
       return (
-        <PullRequestModalHost key={scopedThreadKey(threadRef)}>
-          {(modal) => (
-            <Suspense fallback={null}>
-              <PullRequestDetailPanel
-                getShortcutContext={props.getShortcutContext}
-                shortcutsEnabled={visible && props.activeSurfaceId === surface.id}
-                key={`${scopedThreadKey(threadRef)}:${surface.id}`}
-                environmentId={
-                  (surface.environmentId as EnvironmentId | undefined) ?? props.environmentId
-                }
-                onSelectPullRequest={(reference) => {
-                  useRightPanelStore.getState().openPullRequest(threadRef, {
-                    ...(surface.environmentId === undefined
-                      ? {}
-                      : { environmentId: surface.environmentId }),
-                    projectId: reference.projectId,
-                    repository: reference.repository,
-                    number: reference.number,
-                    ...(reference.host ? { host: reference.host } : {}),
-                  });
-                }}
-                threadRef={threadRef}
-                reference={{
-                  projectId: surface.projectId as ProjectId,
-                  ...(surface.host ? { host: surface.host } : {}),
-                  repository: surface.repository,
-                  number: surface.number,
-                }}
-                initialTab={surface.detailTab ?? "summary"}
-                revealUrl={surface.revealUrl}
-                onRevealSettled={(revealUrl) => {
-                  useRightPanelStore
-                    .getState()
-                    .settlePullRequestReveal(threadRef, surface.id, revealUrl);
-                }}
-                onTabChange={(tab) => {
-                  useRightPanelStore.getState().setPullRequestDetailTab(threadRef, surface.id, tab);
-                }}
-                context={pullRequestPanelContext(
-                  {
-                    projectId: pullRequest.projectId,
-                    pullRequests: pullRequest.pullRequests,
-                    linkedPullRequest: pullRequest.linkedPullRequest,
-                    branchPullRequest: pullRequest.branchPullRequest,
-                  },
-                  surface,
-                )}
-                composerDraftTarget={props.composerDraftTarget}
-                modal={modal}
-                onBack={pullRequest.onBack}
-              />
-            </Suspense>
-          )}
-        </PullRequestModalHost>
+        <Suspense fallback={null}>
+          <PullRequestDetailPanel
+            getShortcutContext={props.getShortcutContext}
+            shortcutsEnabled={visible && props.activeSurfaceId === surface.id}
+            key={`${scopedThreadKey(threadRef)}:${surface.id}`}
+            environmentId={
+              (surface.environmentId as EnvironmentId | undefined) ?? props.environmentId
+            }
+            onSelectPullRequest={(reference) => {
+              useRightPanelStore.getState().openPullRequest(threadRef, {
+                ...(surface.environmentId === undefined
+                  ? {}
+                  : { environmentId: surface.environmentId }),
+                projectId: reference.projectId,
+                repository: reference.repository,
+                number: reference.number,
+                ...(reference.host ? { host: reference.host } : {}),
+              });
+            }}
+            threadRef={threadRef}
+            reference={{
+              projectId: surface.projectId as ProjectId,
+              ...(surface.host ? { host: surface.host } : {}),
+              repository: surface.repository,
+              number: surface.number,
+            }}
+            initialTab={surface.detailTab ?? "summary"}
+            revealUrl={surface.revealUrl}
+            onRevealSettled={(revealUrl) => {
+              useRightPanelStore
+                .getState()
+                .settlePullRequestReveal(threadRef, surface.id, revealUrl);
+            }}
+            onTabChange={(tab) => {
+              useRightPanelStore.getState().setPullRequestDetailTab(threadRef, surface.id, tab);
+            }}
+            context={pullRequestPanelContext(
+              {
+                projectId: pullRequest.projectId,
+                pullRequests: pullRequest.pullRequests,
+                linkedPullRequest: pullRequest.linkedPullRequest,
+                branchPullRequest: pullRequest.branchPullRequest,
+              },
+              surface,
+            )}
+            composerDraftTarget={props.composerDraftTarget}
+            onBack={pullRequest.onBack}
+          />
+        </Suspense>
       );
     }
     case "issue":

@@ -21,6 +21,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { useDiffPanelStore } from "../../diffPanelStore";
+import { openDiffModal } from "./DiffModal";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
 import {
   selectSelectedRightPanelSurface,
@@ -168,7 +169,10 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   };
   const addDiffSurfaceStable = useStableCallback(addDiffSurface);
   const openChangesFromThreadPanel = () => {
-    addDiffSurface();
+    if (!activeThreadRef || !diffAvailable) return;
+    useDiffPanelStore.getState().selectDefaultScope(activeThreadRef);
+    openDiffModal(activeThreadRef);
+    onDiffPanelOpen?.();
   };
   const openChangesFromThreadPanelStable = useStableCallback(openChangesFromThreadPanel);
   const addFilesSurface = () => {

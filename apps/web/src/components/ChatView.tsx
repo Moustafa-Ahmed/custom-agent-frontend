@@ -60,6 +60,7 @@ import { recallCheckoutIsRepo, rememberCheckoutIsRepo } from "./ChatView.logic";
 import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnvironments";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
+import { DiffModalHost } from "./chat/DiffModal";
 import {
   ThreadDetailsPanelHost,
   ThreadFilePreviewDialogHost,
@@ -5022,6 +5023,15 @@ export default function ChatView(props: ChatViewProps) {
         onConfirm={onConfirmRevertStable}
       />
       {embedded ? null : <LinkPullRequestDialogHost />}
+      {activeThreadRef ? (
+        <DiffModalHost
+          key={`diff-modal:${scopedThreadKey(activeThreadRef)}`}
+          threadRef={activeThreadRef}
+          serverThreadRef={routeKind === "server" ? routeThreadRef : null}
+          composerDraftTarget={composerDraftTarget}
+          workspace={threadWorkspace}
+        />
+      ) : null}
       {/* A side chat's files open over its parent. A workflow step's thread has no parent chat. */}
       {!activeThreadRef ||
       (parentPanel && scopedThreadKey(parentPanel.hostRef) !== activeThreadKey) ? null : (

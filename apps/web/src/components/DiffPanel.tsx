@@ -63,6 +63,7 @@ import { isTestChangedFile } from "@t3tools/shared/changedFileKind";
 import { workspaceRelativeFilePath } from "@t3tools/shared/path";
 import { isWorkspaceImagePreviewPath } from "@t3tools/shared/mediaPreview";
 import { ChatMarkdownAssetImage } from "./chat/ChatMarkdownMedia";
+import { openFileInDialog } from "./files/FilePreviewDialog";
 import { workspaceAssetResource } from "./files/filePreviewMode";
 import { useHideTestFiles } from "./diffs/useHideTestFiles";
 import { useRenderedAppearance } from "../hooks/useTheme";
@@ -92,6 +93,7 @@ import {
 import { useClientSettings, updateClientSettings } from "../hooks/useSettings";
 import { formatShortTimestamp } from "../timestampFormat";
 import { DiffFilePathCopyButton } from "./DiffFilePathCopyButton";
+import { SurfaceModalToggle, useSurfaceModal } from "./SurfaceModalHost";
 import { DiffPanelLoadingState, DiffPanelShell, type DiffPanelMode } from "./DiffPanelShell";
 import { useDiffWorkerPool, useDiffWorkerPoolReady } from "./DiffWorkerPoolProvider";
 import { DiffStatLabel } from "./chat/DiffStatLabel";
@@ -288,6 +290,7 @@ export default function DiffPanel({
   workspaceMutationId,
   visible,
 }: DiffPanelProps) {
+  const modal = useSurfaceModal();
   const gt = useGT();
   const messages = useMessages();
   const resolvedTheme = useRenderedAppearance();
@@ -943,6 +946,7 @@ export default function DiffPanel({
   ];
   const {
     isPending: areFilePatchesPending,
+    isLoadingFiles,
     fileStates,
     retry,
     requestFile,
@@ -1227,6 +1231,8 @@ export default function DiffPanel({
         repositoryFile === null ? filePath : (repositoryFile.threadPath ?? repositoryFile.path),
       activeCwd: repositoryFile?.threadPath === null ? repositoryFile.cwd : activeCwd,
       repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
+      // A file tab would replace the diff tab, and its modal with it.
+      openInWorkspace: modal?.open ? openFileInDialog : undefined,
       openInEditor: (targetPath, options) => {
         void (async () => {
           const result = await openInPreferredEditor(targetPath, options);
@@ -1951,9 +1957,17 @@ export default function DiffPanel({
             <FolderTreeIcon className="size-3.5" />
           </SharedTooltipTrigger>
         )}
+        <SurfaceModalToggle size="icon-sm" />
       </div>
     </>
   );
+
+  const contentReady = visible && workerPoolReady && !isLoadingSelectedPatch && !isLoadingFiles;
+  const onContentReady = modal?.onContentReady;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the modal around this view that it can show the diff instead of placeholders
+  useEffect(() => {
+    if (contentReady) onContentReady?.();
+  }, [contentReady, onContentReady]);
 
   return (
     <DiffPanelShell mode={mode} header={headerRow}>

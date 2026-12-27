@@ -52,6 +52,28 @@ export function closeThreadOverlay<T>(atom: ThreadOverlayAtom<T>): void {
   appAtomRegistry.set(atom, null);
 }
 
+/**
+ * Anything an overlay's content opens in the side panel (a folder, a diff, a browser tab) would
+ * land behind the overlay, so the overlay gives way to it.
+ */
+export function closeOverlayWhenPanelOpens<T>(atom: ThreadOverlayAtom<T>): void {
+  useRightPanelStore.subscribe((state, previous) => {
+    const threadKey = appAtomRegistry.get(atom)?.threadKey;
+    if (threadKey === undefined) return;
+    const changed = (
+      field: "byThreadKey" | "userActionRevisionByThreadKey" | "closeRevisionByThreadKey",
+    ) => state[field][threadKey] !== previous[field][threadKey];
+    if (
+      state.byThreadKey[threadKey]?.isOpen &&
+      changed("byThreadKey") &&
+      changed("userActionRevisionByThreadKey") &&
+      !changed("closeRevisionByThreadKey")
+    ) {
+      closeThreadOverlay(atom);
+    }
+  });
+}
+
 export function useThreadOverlay<T>(
   atom: ThreadOverlayAtom<T>,
   threadKey: string | null,
