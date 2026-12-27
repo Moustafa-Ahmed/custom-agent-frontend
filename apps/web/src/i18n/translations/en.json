@@ -4790,6 +4790,8 @@
   "b24eb03e35d6ddef": ["Forwarded to localhost:", { "i": 1, "v": "v" }, " on this machine. Click to stop."],
   "92347683e33e9f02": "Forward to this machine, for any app here",
   "3c7763243445b28d": "Stop server",
+  "b1a2de7c00fdf427": "Status bar",
+  "801b6827904d57e2": [["ahead"], " to push, ", ["behind"], " to pull"],
   "98221e86b713e652": "Checking…",
   "434454a0d31e8eab": "Failed to start",
   "e64431d59b1605cf": ["Found in ", ["agents"]],

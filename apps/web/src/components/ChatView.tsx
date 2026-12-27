@@ -480,6 +480,7 @@ import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { observeResize } from "~/lib/observeResize";
 import { ThreadVisitWatermark } from "./chat/ThreadVisitWatermark";
 import { ChatTerminalDrawers } from "./chat/ChatTerminalDrawers";
+import { ThreadStatusBar } from "./chat/ThreadStatusBar";
 import { RightPanelTerminalReconciler } from "./PersistentThreadTerminals";
 import { ChatRightPanel } from "./chat/ChatRightPanel";
 import type { RightPanelTabsHandle } from "./RightPanelTabs";
@@ -4934,6 +4935,37 @@ export default function ChatView(props: ChatViewProps) {
         {activeThreadRef && !embedded ? (
           <RightPanelTerminalReconciler threadRef={activeThreadRef} />
         ) : null}
+        {embedded ? null : (
+          <ThreadStatusBar
+            environmentId={detailsEnvironmentId}
+            threadId={detailsThreadId}
+            {...(draftId ? { draftId } : {})}
+            forceNewWorktree={multipleModelSelections !== null}
+            awaitsNewWorktree={
+              workspaceModesOffered &&
+              (multipleModelSelections !== null ||
+                (envMode === "worktree" && detailsWorktreePath === null))
+            }
+            envLocked={workspaceLocked}
+            effectiveEnvModeOverride={envMode}
+            {...(canOverrideServerThreadEnvMode
+              ? {
+                  activeThreadBranchOverride: activeThreadBranch,
+                  onActiveThreadBranchOverrideChange: setPendingServerThreadBranch,
+                }
+              : {})}
+            startFromOrigin={startFromOrigin}
+            onStartFromOriginChange={onStartFromOriginChange}
+            {...(canCheckoutPullRequestIntoThread
+              ? { onCheckoutPullRequestRequest: openPullRequestDialogStable }
+              : {})}
+            onComposerFocusRequest={scheduleComposerFocusStable}
+            gitCwd={gitCwd}
+            isGitRepo={isGitRepo}
+            workspace={threadWorkspace}
+            onOpenChanges={openChangesFromThreadPanelStable}
+          />
+        )}
       </div>
 
       {rightPanelPresent && activeThreadRef && !embedded ? (

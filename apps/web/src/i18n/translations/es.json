@@ -5284,6 +5284,8 @@
   "b24eb03e35d6ddef": ["Reenviado a localhost:", { "i": 1, "v": "v" }, " en este equipo. Haz clic para detenerlo."],
   "92347683e33e9f02": "Reenviar a este equipo, para cualquier app aquí",
   "3c7763243445b28d": "Detener servidor",
+  "b1a2de7c00fdf427": "Barra de estado",
+  "801b6827904d57e2": [["ahead"], " por enviar, ", ["behind"], " por traer"],
   "98221e86b713e652": "Comprobando…",
   "434454a0d31e8eab": "No se pudo iniciar",
   "e64431d59b1605cf": ["Encontrado en ", ["agents"]],

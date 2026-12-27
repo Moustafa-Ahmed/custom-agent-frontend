@@ -10,7 +10,7 @@ import {
   threadPullRequestKeyOf,
 } from "@t3tools/client-runtime/thread-pull-requests";
 import { useMessages } from "gt-react";
-import type { ComponentProps, MouseEvent as ReactMouseEvent } from "react";
+import type { ComponentProps, ComponentType, MouseEvent as ReactMouseEvent } from "react";
 
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import {
@@ -157,6 +157,7 @@ export function ThreadDetailsThreadPrRows({
   branchSourceControlProvider,
   onActed,
   composerTarget,
+  CurrentRow,
 }: {
   threadRef: ScopedThreadRef;
   project: EnvironmentProject | null;
@@ -164,6 +165,8 @@ export function ThreadDetailsThreadPrRows({
   branchSourceControlProvider?: VcsStatusResult["sourceControlProvider"];
   onActed?: () => void;
   composerTarget?: ComposerThreadTarget | undefined;
+  /** Draws only the current pull request, in another form than the details rows. */
+  CurrentRow?: ComponentType<ComponentProps<typeof ThreadDetailsPrRow>>;
 }) {
   const thread = useQuietThreadShell(threadRef);
   const displayed = useThreadDisplayedPullRequest(
@@ -188,6 +191,19 @@ export function ThreadDetailsThreadPrRows({
           parsed,
         ) ?? project);
   if (number === undefined || url === undefined) return null;
+  const row: ComponentProps<typeof ThreadDetailsPrRow> = {
+    environmentId: threadRef.environmentId,
+    pr,
+    number,
+    reference: currentLink,
+    status: displayed.status,
+    project: rowProject,
+    label: `#${number}${pr?.title.trim() ? `: ${pr.title}` : ""}`,
+    onOpen: (event) => openPrLink(event, url),
+    composerTarget,
+    ...(onActed ? { onActed } : {}),
+  };
+  if (CurrentRow) return <CurrentRow {...row} />;
   return (
     <ThreadDetailsPrRows
       threadRef={threadRef}
@@ -195,16 +211,7 @@ export function ThreadDetailsThreadPrRows({
       links={thread?.pullRequests ?? []}
       currentLink={currentLink}
       onOpenLink={openPrLink}
-      environmentId={threadRef.environmentId}
-      pr={pr}
-      number={number}
-      reference={currentLink}
-      status={displayed.status}
-      project={rowProject}
-      label={`#${number}${pr?.title.trim() ? `: ${pr.title}` : ""}`}
-      onOpen={(event) => openPrLink(event, url)}
-      composerTarget={composerTarget}
-      {...(onActed ? { onActed } : {})}
+      {...row}
     />
   );
 }

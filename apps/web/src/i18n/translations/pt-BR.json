@@ -5248,6 +5248,8 @@
   "b24eb03e35d6ddef": ["Encaminhada para localhost:", { "i": 1, "v": "v" }, " nesta máquina. Clique para parar."],
   "92347683e33e9f02": "Encaminhar para esta máquina, para qualquer app aqui",
   "3c7763243445b28d": "Parar servidor",
+  "b1a2de7c00fdf427": "Barra de status",
+  "801b6827904d57e2": [["ahead"], " para enviar, ", ["behind"], " para baixar"],
   "98221e86b713e652": "Verificando…",
   "434454a0d31e8eab": "Falha ao iniciar",
   "e64431d59b1605cf": ["Encontrado em ", ["agents"]],

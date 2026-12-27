@@ -30,7 +30,9 @@ import {
   useRef,
   useState,
   useTransition,
+  type ComponentProps,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   type Ref,
 } from "react";
 
@@ -112,6 +114,13 @@ interface BranchToolbarBranchSelectorProps {
   onCheckoutPullRequestRequest?: (reference: string) => void;
   onComposerFocusRequest?: () => void;
   composerTarget?: ComposerThreadTarget | undefined;
+  /** Replaces the toolbar's pull request and issue badges, after the branch instead of before it. */
+  renderAfterBranch?: (
+    branch: Pick<
+      ComponentProps<typeof ThreadDetailsThreadPrRows>,
+      "project" | "branchPr" | "branchSourceControlProvider"
+    >,
+  ) => ReactNode;
 }
 
 const WORKTREE_CHANGE_BLOCKED_MESSAGE = msg("Stop the current turn to switch worktrees.");
@@ -142,6 +151,7 @@ export function BranchToolbarBranchSelector({
   onCheckoutPullRequestRequest,
   onComposerFocusRequest,
   composerTarget,
+  renderAfterBranch,
 }: BranchToolbarBranchSelectorProps) {
   const gt = useGT();
   const messages = useMessages();
@@ -969,7 +979,7 @@ export function BranchToolbarBranchSelector({
           : undefined
       }
       popupProps={{
-        align: displayMode === "panel" ? "start" : "end",
+        align: displayMode === "panel" || renderAfterBranch ? "start" : "end",
         side: displayMode === "panel" ? "bottom" : "top",
         className: cn("flex flex-col", displayMode === "panel" ? "w-(--anchor-width)" : "w-80"),
         ...(displayMode === "toolbar" ? composerFloatingLayerProps : {}),
@@ -982,7 +992,7 @@ export function BranchToolbarBranchSelector({
           className,
         )}
       >
-        {displayMode !== "panel" ? (
+        {displayMode !== "panel" && !renderAfterBranch ? (
           <ThreadPullRequestBadgeControl
             render={<ComposerControl size="xs" />}
             badge={prBadge}
@@ -998,7 +1008,7 @@ export function BranchToolbarBranchSelector({
             }}
           />
         ) : null}
-        {displayMode !== "panel" && linkedIssues.length > 0 ? (
+        {displayMode !== "panel" && !renderAfterBranch && linkedIssues.length > 0 ? (
           <ThreadLinkedIssueBadgeControl
             render={<ComposerControl size="xs" className="min-w-0 max-w-28 shrink" />}
             environmentId={environmentId}
@@ -1045,6 +1055,11 @@ export function BranchToolbarBranchSelector({
             </ComposerContextLabel>
           </ComboboxTrigger>
         </span>
+        {renderAfterBranch?.({
+          project: activeProject,
+          branchPr,
+          branchSourceControlProvider: branchStatusQuery.data?.sourceControlProvider,
+        })}
         {displayMode === "panel" ? (
           <ThreadDetailsThreadPrRows
             threadRef={threadRef}

@@ -5042,6 +5042,8 @@
   "b24eb03e35d6ddef": ["Vidarebefordrad till localhost:", { "i": 1, "v": "v" }, " på den här datorn. Klicka för att stoppa."],
   "92347683e33e9f02": "Vidarebefordra till den här datorn, för alla appar här",
   "3c7763243445b28d": "Stoppa server",
+  "b1a2de7c00fdf427": "Statusfält",
+  "801b6827904d57e2": [["ahead"], " att pusha, ", ["behind"], " att hämta"],
   "98221e86b713e652": "Kontrollerar…",
   "434454a0d31e8eab": "Kunde inte startas",
   "e64431d59b1605cf": ["Finns i ", ["agents"]],

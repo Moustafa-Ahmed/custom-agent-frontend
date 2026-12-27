@@ -27,7 +27,7 @@ const IDLE_HOST_RESOURCES_ATOM = Atom.make(
   AsyncResult.initial<HostResourcesSnapshot, never>(),
 ).pipe(Atom.withLabel("thread-details:machine-load:idle"));
 
-const toneOf = (level: HostPressureLevel | undefined): UsageTone =>
+export const toneOf = (level: HostPressureLevel | undefined): UsageTone =>
   level === "severe" ? "error" : level === "elevated" ? "warning" : null;
 
 function DiskTooltip({
@@ -139,13 +139,8 @@ function DiskTooltip({
   );
 }
 
-/** CPU, memory and disk on the machine the thread runs on, colored by whether work there stalls. */
-export function ThreadDetailsMachineLoad({
-  environmentId,
-}: {
-  readonly environmentId: EnvironmentId;
-}) {
-  const gt = useGT();
+/** The machine's latest load, read while the page is in view. */
+export function useMachineLoad(environmentId: EnvironmentId) {
   const hiddenThread = use(HiddenThreadContext);
   const view = useOwnerWindow();
   const inView = useSyncExternalStore(
@@ -171,7 +166,19 @@ export function ThreadDetailsMachineLoad({
   const [staleSample, setStaleSample] = useState<typeof sample>(null);
   if (!connected && sample !== null && sample !== staleSample) setStaleSample(sample);
   if (!connected || sample === null || sample === staleSample) return null;
-  const snapshot = sample;
+  return { snapshot: sample, pressure };
+}
+
+/** CPU, memory and disk on the machine the thread runs on, colored by whether work there stalls. */
+export function ThreadDetailsMachineLoad({
+  environmentId,
+}: {
+  readonly environmentId: EnvironmentId;
+}) {
+  const gt = useGT();
+  const load = useMachineLoad(environmentId);
+  if (load === null) return null;
+  const { snapshot, pressure } = load;
   const usedMemory = snapshot.totalMemoryBytes - snapshot.availableMemoryBytes;
   const storage = summarizeHostStorage(snapshot);
   const cpuTone = toneOf(pressure?.cpu);

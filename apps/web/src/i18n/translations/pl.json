@@ -5804,6 +5804,8 @@
   "b24eb03e35d6ddef": ["Przekierowano na localhost:", { "i": 1, "v": "v" }, " na tym komputerze. Kliknij, aby zatrzymać."],
   "92347683e33e9f02": "Przekieruj na ten komputer, dla dowolnej aplikacji tutaj",
   "3c7763243445b28d": "Zatrzymaj serwer",
+  "b1a2de7c00fdf427": "Pasek stanu",
+  "801b6827904d57e2": ["Do wypchnięcia: ", ["ahead"], ", do pobrania: ", ["behind"]],
   "98221e86b713e652": "Sprawdzanie…",
   "434454a0d31e8eab": "Nie udało się uruchomić",
   "e64431d59b1605cf": ["Znaleziono w ", ["agents"]],
