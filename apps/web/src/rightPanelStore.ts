@@ -421,6 +421,7 @@ const terminalSurface = (terminalId: string): RightPanelSurface => ({
 });
 
 export type PullRequestSurface = Extract<RightPanelSurface, { kind: "pull-request" }>;
+export type OpenPullRequest = RightPanelStoreState["openPullRequest"];
 
 export function pullRequestSurfaceId(target: {
   environmentId?: string;

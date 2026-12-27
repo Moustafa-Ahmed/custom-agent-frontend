@@ -20,7 +20,13 @@ import { useOpenLink } from "../browser/useOpenLink";
 import { useClientSettings } from "../hooks/useSettings";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 
-import { PULL_REQUESTS_PANEL_REF, rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
+import { useSurfaceModal } from "../components/SurfaceModalHost";
+import {
+  type OpenPullRequest,
+  PULL_REQUESTS_PANEL_REF,
+  rightPanelHostRef,
+  useRightPanelStore,
+} from "../rightPanelStore";
 import {
   selectThreadBranchBaseRef,
   selectThreadDiffPanelSelection,
@@ -87,6 +93,7 @@ export function useOpenChangeRequestLink(
   threadRef?: ScopedThreadRef,
   panelRef?: ScopedThreadRef,
   projectId?: ProjectId,
+  openInModal?: OpenPullRequest,
 ): (
   event: Pick<
     MouseEvent<HTMLElement>,
@@ -110,6 +117,7 @@ export function useOpenChangeRequestLink(
     refresh: true,
   });
   const openLink = useOpenLink(threadRef);
+  const openFromModal = useSurfaceModal()?.openPullRequest;
   return (event, targetUrl, targetThreadRef, targetEnvironmentId, onCommitUnavailable) => {
     if (!openInApp || shouldOpenPullRequestExternally(event)) return false;
     const clickedThreadRef = targetThreadRef ?? threadRef;
@@ -139,7 +147,8 @@ export function useOpenChangeRequestLink(
         selectedEnvironmentId: project.environmentId,
       };
       if (resolvedPanelRef) {
-        useRightPanelStore.getState().openPullRequest(resolvedPanelRef, {
+        const open = openInModal ?? openFromModal ?? useRightPanelStore.getState().openPullRequest;
+        open(resolvedPanelRef, {
           // The standalone PR panel has a synthetic ref; each tab keeps its real environment.
           ...(resolvedPanelRef.environmentId === project.environmentId
             ? {}
@@ -318,9 +327,10 @@ export function startDeferredChangeRequestLinkOpen(panel?: ScopedThreadRef): () 
   return () => isLatestOpen() && window.location.href === location && isPanelUnchanged();
 }
 
-export function useOpenPrLink(threadRef?: ScopedThreadRef) {
+/** A thread's pull request opens in its side panel, unless `openInModal` is given. */
+export function useOpenPrLink(threadRef?: ScopedThreadRef, openInModal?: OpenPullRequest) {
   const m = useMessages();
-  const openChangeRequest = useOpenChangeRequestLink(threadRef);
+  const openChangeRequest = useOpenChangeRequestLink(threadRef, undefined, undefined, openInModal);
   const openLink = useOpenLink(threadRef);
   return (event: MouseEvent<HTMLElement>, prUrl: string, targetThreadRef?: ScopedThreadRef) => {
     if (event.button > 1) return false;

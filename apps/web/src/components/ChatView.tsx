@@ -61,6 +61,7 @@ import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnviron
 import { useStableCallback } from "../hooks/useStableCallback";
 import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
 import { DiffModalHost } from "./chat/DiffModal";
+import { PullRequestModalHost } from "./chat/PullRequestModal";
 import {
   ThreadDetailsPanelHost,
   ThreadFilePreviewDialogHost,
@@ -4076,6 +4077,14 @@ export default function ChatView(props: ChatViewProps) {
     return embedded ? null : <NoActiveThreadState />;
   }
 
+  const pullRequestProps = {
+    capabilityKnown: pullRequestsCapabilityKnown,
+    supported: supportsPullRequests,
+    projectId: activeThread.projectId,
+    pullRequests: visiblePullRequests,
+    linkedPullRequest: linkedThreadPullRequest,
+    branchPullRequest: activeThreadShell?.branchPullRequest ?? activeThread.branchPullRequest,
+  };
   const rightPanelContent = activeThreadRef ? (
     <ThreadRightPanelSurfaceContent
       surface={renderedRightPanelSurface}
@@ -4111,12 +4120,7 @@ export default function ChatView(props: ChatViewProps) {
         closeShortcutLabel: closeTerminalShortcutLabel ?? undefined,
       }}
       pullRequest={{
-        capabilityKnown: pullRequestsCapabilityKnown,
-        supported: supportsPullRequests,
-        projectId: activeThread.projectId,
-        pullRequests: visiblePullRequests,
-        linkedPullRequest: linkedThreadPullRequest,
-        branchPullRequest: activeThreadShell?.branchPullRequest ?? activeThread.branchPullRequest,
+        ...pullRequestProps,
         onBack:
           pullRequestsSurfaceAvailable && visiblePullRequestCount > 1
             ? addPullRequestsSurfaceStable
@@ -5030,6 +5034,16 @@ export default function ChatView(props: ChatViewProps) {
           serverThreadRef={routeKind === "server" ? routeThreadRef : null}
           composerDraftTarget={composerDraftTarget}
           workspace={threadWorkspace}
+        />
+      ) : null}
+      {activeThreadRef ? (
+        <PullRequestModalHost
+          key={`pull-request-modal:${scopedThreadKey(activeThreadRef)}`}
+          threadRef={activeThreadRef}
+          environmentId={activeThread.environmentId}
+          composerDraftTarget={composerDraftTarget}
+          getShortcutContext={getShortcutContextStable}
+          pullRequest={pullRequestProps}
         />
       ) : null}
       {/* A side chat's files open over its parent. A workflow step's thread has no parent chat. */}

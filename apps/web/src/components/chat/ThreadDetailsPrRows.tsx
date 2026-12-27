@@ -31,6 +31,7 @@ import {
   useThreadDisplayedPullRequest,
 } from "../ThreadStatusIndicators";
 
+import { openPullRequestModal } from "./PullRequestModal";
 import { ThreadDetailsPrRow } from "./ThreadDetailsPrRow";
 
 function ThreadDetailsPrLinkRow({
@@ -171,7 +172,7 @@ export function ThreadDetailsThreadPrRows({
     branchPr,
     branchSourceControlProvider,
   );
-  const openPrLink = useOpenPrLink(threadRef);
+  const openPrLink = useOpenPrLink(threadRef, openPullRequestModal);
   const { currentLink, pr, number, url } = displayed;
   const projects = useProjects();
   const parsed =

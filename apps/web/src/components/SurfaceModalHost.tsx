@@ -9,9 +9,12 @@ import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
 import { Button } from "./ui/button";
 import { DialogBackdrop } from "./ui/dialog";
 import { usePortalContainer } from "./ui/portal-container";
+import type { OpenPullRequest } from "../rightPanelStore";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
 interface SurfaceModalControls {
+  /** Where a pull request link inside the view opens, instead of the side panel. */
+  readonly openPullRequest?: OpenPullRequest | undefined;
   readonly open: boolean;
   readonly setOpen: (open: boolean) => void;
   /** Set for a modal that did not come from a side tab: opens the view as one. */
@@ -66,6 +69,7 @@ export function SurfaceModal({
   revealed = true,
   openInSidePanel,
   onContentReady,
+  openPullRequest,
   children,
 }: SurfaceModalControls & {
   label: string;
@@ -141,7 +145,9 @@ export function SurfaceModal({
         }
       />
       {createPortal(
-        <SurfaceModalContext value={{ open, setOpen, openInSidePanel, onContentReady }}>
+        <SurfaceModalContext
+          value={{ open, setOpen, openInSidePanel, onContentReady, openPullRequest }}
+        >
           {children}
         </SurfaceModalContext>,
         host,
