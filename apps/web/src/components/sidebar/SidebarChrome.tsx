@@ -53,6 +53,7 @@ import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUp
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { useUsageLimitBars } from "../usage/usageLimitBars";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -222,10 +223,12 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
 function SidebarUtilityItem({
   icon,
   label,
+  tooltip = label,
   onClick,
 }: {
   icon: ReactNode;
   label: string;
+  tooltip?: ReactNode;
   onClick: () => void;
 }) {
   return (
@@ -237,9 +240,22 @@ function SidebarUtilityItem({
             {icon}
           </SidebarMenuButton>
         }
-        label={label}
+        label={tooltip}
       />
     </SidebarMenuItem>
+  );
+}
+
+function SidebarUsageItem({ onClick }: { onClick: () => void }) {
+  const gt = useGT();
+  const limits = useUsageLimitBars();
+  return (
+    <SidebarUtilityItem
+      icon={<ChartNoAxesColumnIcon />}
+      label={gt`Usage`}
+      {...limits}
+      onClick={onClick}
+    />
   );
 }
 
@@ -338,11 +354,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             />
           ) : null}
           {!hiddenEntries.includes("usage") ? (
-            <SidebarUtilityItem
-              icon={<ChartNoAxesColumnIcon />}
-              label={gt`Usage`}
-              onClick={handleUsageClick}
-            />
+            <SidebarUsageItem onClick={handleUsageClick} />
           ) : null}
           <SidebarUtilityItem
             icon={

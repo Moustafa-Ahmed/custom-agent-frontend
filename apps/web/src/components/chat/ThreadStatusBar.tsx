@@ -1,7 +1,4 @@
-import { useAtomValue } from "@effect/atom-react";
-import { refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
   openFirstPullRequestListLines,
   resolveThreadCurrentPullRequestLink,
@@ -11,21 +8,13 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
-import {
-  limitsNotice,
-  remainingPercent,
-  usageLimitDisplayPercent,
-} from "@t3tools/shared/usageLimits";
-import { Link } from "@tanstack/react-router";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { ChevronUpIcon, CpuIcon, FileDiffIcon, MemoryStickIcon } from "lucide-react";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import { selectThreadBranchBaseRef, useDiffPanelStore } from "../../diffPanelStore";
 import { useChangesTotals } from "../../hooks/useChangesTotals";
-import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { usePullRequestChecksRefresh } from "../../hooks/usePullRequestChecksRefresh";
-import { useClientSettings } from "../../hooks/useSettings";
 import { type ThreadWorkspace, useThreadWorkspaceRevision } from "../../hooks/useWorkspaceRevision";
 import { formatBytes } from "../../lib/formatBytes";
 import { useOpenPrLink } from "../../lib/openPullRequestLink";
@@ -35,8 +24,6 @@ import { useQuietThreadShell, useServerConfigs } from "../../state/entities";
 import { useEnvironmentLabel, useEnvironmentMachineKind } from "../../state/environments";
 import { pullRequestEnvironment } from "../../state/pullRequests";
 import { useEnvironmentQuery } from "../../state/query";
-import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
-import { useAtomCommand } from "../../state/use-atom-command";
 import { vcsEnvironment } from "../../state/vcs";
 import { BranchToolbarBranchSelector } from "../BranchToolbarBranchSelector";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
@@ -46,23 +33,15 @@ import {
   pullRequestChecksState,
   resolvePullRequestState,
 } from "../pullRequest/pullRequestPresentation";
-import { providerClients } from "../settings/providerDriverMeta";
 import { ChangeRequestStatusIcon, useLinkedPullRequestStatus } from "../ThreadStatusIndicators";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { barColor } from "../usage/UsageLimits";
 import { ComposerControl } from "./ComposerControl";
 import { useDiffTotalFormat } from "./DiffStatLabel";
 import { openPullRequestModal } from "./PullRequestModal";
 import { toneOf, useMachineLoad } from "./ThreadDetailsMachineLoad";
 import type { ThreadDetailsPrRow } from "./ThreadDetailsPrRow";
 import { ThreadDetailsThreadPrRows } from "./ThreadDetailsPrRows";
-import { openUsageLimits } from "./ThreadDetailsUsage";
-
-const MAX_USAGE_BARS = 5;
-const NEAR_LIMIT_REMAINING_PERCENT = 10;
-// refreshUsageLimits reads at most every five minutes; a shorter tick only keeps that on time.
-const USAGE_REFRESH_TICK_MS = 60_000;
 
 interface ThreadStatusBarProps extends Omit<
   ComponentProps<typeof BranchToolbarBranchSelector>,
@@ -125,7 +104,6 @@ export function ThreadStatusBar({
         ) : null}
       </div>
       <div className="flex shrink-0 items-center">
-        <StatusBarUsage environmentId={environmentId} />
         <StatusBarMachine environmentId={environmentId} />
       </div>
     </div>
@@ -308,108 +286,6 @@ function StatusBarPullRequestItem({
       </MenuItemLabel>
       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">#{link.number}</span>
     </MenuItem>
-  );
-}
-
-function StatusBarUsage({ environmentId }: { readonly environmentId: EnvironmentId }) {
-  const gt = useGT();
-  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
-  const providers =
-    useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
-  const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
-    reportFailure: false,
-  });
-  useLiveRefresh(
-    () => {
-      void refreshUsageLimits(
-        environmentId,
-        () => refreshProviders({ environmentId, input: { limitsOnly: true, fresh: false } }),
-        true,
-      );
-    },
-    {
-      key: `status-bar-usage:${environmentId}`,
-      intervalMs: USAGE_REFRESH_TICK_MS,
-      refreshOnShow: true,
-    },
-  );
-  const percentLabel = (remaining: number) =>
-    showUsed ? gt`${{ used: 100 - remaining }}% used` : gt`${{ remaining }}% left`;
-  const bars = providers
-    .flatMap((provider) => {
-      const limits = provider.enabled ? provider.usageLimits : undefined;
-      if (!limits || limitsNotice(limits) !== null) return [];
-      return {
-        id: provider.instanceId,
-        name:
-          provider.displayName ??
-          providerClients.get(provider.driver)?.label ??
-          String(provider.driver),
-        color: normalizeProviderAccentColor(provider.accentColor) ?? barColor(provider.driver),
-        remaining: Math.min(...limits.windows.map(remainingPercent)),
-        windows: limits.windows,
-      };
-    })
-    .slice(0, MAX_USAGE_BARS);
-  if (bars.length === 0) return null;
-  return (
-    <SharedTooltipTrigger
-      render={
-        <ComposerControl
-          size="xs"
-          render={
-            <Link
-              to="/usage"
-              onClick={openUsageLimits}
-              aria-label={[
-                gt`Usage limits`,
-                ...bars.map((bar) => `${bar.name}: ${percentLabel(bar.remaining)}`),
-              ].join(". ")}
-            />
-          }
-        />
-      }
-      label={
-        <div className="flex flex-col gap-1.5">
-          {bars.map((bar) => (
-            <div key={bar.id} className="flex flex-col">
-              <span className="flex items-center gap-1.5 text-foreground">
-                <span
-                  aria-hidden
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: bar.color }}
-                />
-                {bar.name}
-              </span>
-              {bar.windows.map((window) => (
-                <span key={window.id} className="ps-3.5 text-muted-foreground tabular-nums">
-                  {window.label}: {percentLabel(remainingPercent(window))}
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      }
-    >
-      {bars.map((bar) => (
-        <span
-          key={bar.id}
-          aria-hidden
-          data-near-limit={bar.remaining <= NEAR_LIMIT_REMAINING_PERCENT ? "" : undefined}
-          className="-mx-0.5 rounded-sm border border-transparent p-px data-near-limit:border-destructive"
-        >
-          <span className="flex h-3.5 w-1.5 items-end overflow-hidden rounded-xs bg-muted-foreground/25 forced-colors:outline">
-            <span
-              className="w-full forced-colors:bg-[Highlight]"
-              style={{
-                height: `${usageLimitDisplayPercent(bar.remaining, showUsed)}%`,
-                backgroundColor: bar.color,
-              }}
-            />
-          </span>
-        </span>
-      ))}
-    </SharedTooltipTrigger>
   );
 }
 
