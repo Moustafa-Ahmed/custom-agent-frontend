@@ -1,7 +1,7 @@
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CheckIcon, CircleDashedIcon, ClockIcon, type LucideIcon } from "lucide-react";
+import { CheckIcon, CircleDashedIcon, ClockIcon, PinIcon, type LucideIcon } from "lucide-react";
 import { type ReactNode, useLayoutEffect } from "react";
 import { cn } from "~/lib/utils";
 import {
@@ -90,12 +90,17 @@ export function SidebarDragBoundary(props: {
   label: string;
   visible: boolean;
   isDropTarget: boolean;
+  line?: boolean;
 }) {
   return (
     <SortableSidebarMarker
       marker={props.marker}
       data-testid={`sidebar-${props.marker}`}
-      className={cn("pointer-events-none relative mx-0.5 -mb-px", props.visible ? "h-6" : "h-0")}
+      className={cn(
+        "pointer-events-none relative mx-0.5 -mb-px box-content",
+        props.visible ? "h-6" : "h-0",
+        props.line && "pt-3",
+      )}
     >
       {props.visible ? (
         <div className="sidebar-drag-boundary-label absolute inset-x-2 top-1 flex h-4 items-center gap-2">
@@ -115,8 +120,33 @@ export function SidebarDragBoundary(props: {
             )}
           />
         </div>
+      ) : props.line ? (
+        <div className="absolute -inset-x-2.5 top-1.5 h-px bg-sidebar-border" />
       ) : null}
     </SortableSidebarMarker>
+  );
+}
+
+/** Folds the Pinned rows. Drags sort around `pinned-header`, which follows it. */
+export function SidebarPinnedHeader(props: {
+  label: string;
+  count: number;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <li className="mx-0.5 list-none" data-thread-selection-safe>
+      <CollapsibleSectionHeader
+        data-sidebar-row="shelf:pinned"
+        data-testid="sidebar-pinned-toggle"
+        expanded={props.expanded}
+        onClick={props.onToggle}
+        accessory={<span className="font-normal tabular-nums">{props.count}</span>}
+      >
+        <PinIcon aria-hidden className="me-1.5 inline size-3.5 align-text-bottom" />
+        {props.label}
+      </CollapsibleSectionHeader>
+    </li>
   );
 }
 
