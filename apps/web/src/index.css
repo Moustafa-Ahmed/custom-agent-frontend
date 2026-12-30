@@ -716,7 +716,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 /* The sidebar's Working, Snoozed and Settled shelves, on the list that holds them. Rows are siblings of
    their header, so each header's rule also covers what follows, and the later shelves override it.
    Clones that fade out (inert) land last but come from any section. The offset shadows carry the
-   surface across the sidebar's side padding and the 1px gap below each row. */
+   surface across the sidebar's side padding and the 1px gap below each row, with 1px to spare: at a
+   fractional display scale the gap can round up to two device pixels. */
 @utility sidebar-shelves {
   & > [data-sidebar-shelf],
   & > [data-sidebar-shelf] ~ :not([inert]) {
@@ -728,11 +729,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     );
     background-color: var(--sidebar-shelf);
     box-shadow:
-      0 1px 0 0 var(--sidebar-shelf),
+      0 2px 0 0 var(--sidebar-shelf),
       var(--sidebar-content-inset) 0 0 0 var(--sidebar-shelf),
-      var(--sidebar-content-inset) 1px 0 0 var(--sidebar-shelf),
+      var(--sidebar-content-inset) 2px 0 0 var(--sidebar-shelf),
       calc(-1 * var(--sidebar-content-inset)) 0 0 0 var(--sidebar-shelf),
-      calc(-1 * var(--sidebar-content-inset)) 1px 0 0 var(--sidebar-shelf);
+      calc(-1 * var(--sidebar-content-inset)) 2px 0 0 var(--sidebar-shelf);
   }
 
   & > [data-sidebar-shelf="working"],
