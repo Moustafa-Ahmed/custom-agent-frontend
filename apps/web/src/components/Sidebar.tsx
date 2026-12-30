@@ -4096,8 +4096,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const threadKey = scopedThreadKey(
                         scopeThreadRef(thread.environmentId, thread.id),
                       );
-                      const isCard =
-                        section === "active" || section === "pinned" || section === "working";
+                      const isCard = section === "active" || section === "pinned";
                       const outline = outlines.get(threadKey);
                       const rowVariant = outline
                         ? "outline"

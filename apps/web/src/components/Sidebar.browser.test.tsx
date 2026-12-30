@@ -1141,7 +1141,7 @@ function overflowingParts(card: HTMLElement) {
 }
 
 describe("sidebar thread card layout", () => {
-  const states = ["plain", "long", "linked", "working", "pinned"] as const;
+  const states = ["plain", "long", "linked", "approval", "pinned"] as const;
   const RUNNING_TERMINALS = ["term-1"];
   // Heights per thread state, in the order above, including the li's py-0.5.
   it.each([
@@ -1374,16 +1374,7 @@ describe("sidebar thread card layout", () => {
               ? null
               : "fix/login",
         pinnedAt: state === "pinned" ? "2026-01-01T00:00:00.000Z" : null,
-        ...(state === "working" && {
-          runtime: {
-            status: "running" as const,
-            activeRunId: null,
-            providerInstanceId: ProviderInstanceId.make("codex"),
-            providerName: "Codex",
-            lastError: null,
-            updatedAt: "2026-01-01T00:00:00.000Z",
-          },
-        }),
+        hasPendingApprovals: state === "approval",
         ...(state === "linked" && {
           pullRequests: [
             {
@@ -1439,8 +1430,6 @@ describe("sidebar thread card layout", () => {
         </div>
       </SidebarProvider>,
     );
-    const working = screen.getByRole("button", { name: "Working 1" });
-    if (working.element().getAttribute("aria-expanded") !== "true") await userEvent.click(working);
     for (const state of states) {
       await expect.element(screen.getByText(thread(state).title).first()).toBeVisible();
     }
@@ -1491,7 +1480,7 @@ describe("sidebar thread card layout", () => {
         const inlineTime = card.querySelector(":scope > div:first-child > .tabular-nums");
         expect(inlineTime, `${state}: time outside the status slot`).toBeNull();
       }
-      if (state === "working") {
+      if (state === "approval") {
         // The status takes the time's place: on its line, or the top line when the time is hidden.
         const timeLine =
           (["middle", "bottom"] as const).find(
@@ -1499,13 +1488,13 @@ describe("sidebar thread card layout", () => {
               line in layout && (layout as Record<string, string[]>)[line]!.includes("time"),
           ) ?? "top";
         const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
-        let working: Node | null = null;
-        while (working === null && walker.nextNode()) {
-          if (walker.currentNode.textContent === "Working") working = walker.currentNode;
+        let status: Node | null = null;
+        while (status === null && walker.nextNode()) {
+          if (walker.currentNode.textContent === "Approval") status = walker.currentNode;
         }
         const lines = [...card.children];
-        const statusLine = lines.findIndex((line) => line.contains(working));
-        expect(statusLine, "working: line holding the status").toBe(
+        const statusLine = lines.findIndex((line) => line.contains(status));
+        expect(statusLine, "approval: line holding the status").toBe(
           timeLine === "top" ? 0 : timeLine === "bottom" ? lines.length - 1 : 1,
         );
       }

@@ -739,6 +739,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   & > [data-sidebar-shelf="working"],
   & > [data-sidebar-shelf="working"] ~ :not([inert]) {
     --sidebar-shelf: color-mix(in srgb, var(--info-foreground) 13%, var(--sidebar));
+    --contrast-sidebar-row-hover: color-mix(in srgb, var(--info-foreground) 19%, var(--sidebar));
+    --contrast-sidebar-row-active: color-mix(in srgb, var(--info-foreground) 26%, var(--sidebar));
   }
 
   & > [data-sidebar-shelf="snoozed"]:not([inert]),
